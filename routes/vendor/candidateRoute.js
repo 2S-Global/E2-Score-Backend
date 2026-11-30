@@ -11,6 +11,7 @@ import {
   VendorSendCandidate,
   vendorSendSingleCandidateMultipleEmployer,
   getSharedCandidate,
+  singleCandidate,
 } from "../../controllers/vendor/candidateController.js";
 import userAuth from "../../middleware/authMiddleware.js";
 import VendorMiddleware from "../../middleware/vendorMiddleware.js";
@@ -51,6 +52,7 @@ const uploadCv = (req, res, next) => {
 candidateRouter.use(userAuth, VendorMiddleware);
 candidateRouter.post("/", uploadCv, addCandidate);
 candidateRouter.post("/send-candidates", VendorSendCandidate);
+candidateRouter.get("/single-candidate", singleCandidate);
 candidateRouter.post(
   "/send-single-candidate-multiple-employers",
   vendorSendSingleCandidateMultipleEmployer,

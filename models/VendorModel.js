@@ -67,6 +67,7 @@ const VendorSubmitRequestSchema = new mongoose.Schema(
     },
 
     is_del: { type: Boolean, default: false },
+    vendor_is_read: { type: Boolean, default: false },
     status: { type: Boolean, default: true },
   },
   { timestamps: true },
