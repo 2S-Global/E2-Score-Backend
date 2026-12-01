@@ -83,6 +83,8 @@ import { vendorSubmitRequestHandler } from "./actions/vendorSubmitRequestHandler
 import { vendorCandidateNoticeHandler } from "./actions/vendorCandidateNoticeHandler.js";
 import { vendorCandidateSharedHandler } from "./actions/vendorCandidateSharedHandler.js";
 import { vendorCandidatesSharedEmployerHandler } from "./actions/vendorCandidatesSharedEmployerHandler.js";
+import { vendorCandidateShortlistedHandler } from "./actions/vendorCandidateShortlistedHandler.js";
+import { vendorCandidatesShortlistedEmployerHandler } from "./actions/vendorCandidatesShortlistedEmployerHandler.js";
 
 //notification background JOBS
 
@@ -178,6 +180,8 @@ export const emailHandlers = {
   vendor_candidate_notice: vendorCandidateNoticeHandler,
   vendor_candidate_shared: vendorCandidateSharedHandler,
   vendor_candidates_shared_employer: vendorCandidatesSharedEmployerHandler,
+  vendor_candidate_shortlisted: vendorCandidateShortlistedHandler,
+  vendor_candidates_shortlisted: vendorCandidatesShortlistedEmployerHandler,
 };
 
 export default emailHandlers;

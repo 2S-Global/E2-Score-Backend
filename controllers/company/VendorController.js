@@ -1,9 +1,10 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import CompanyDetails from "../../models/company_Models/companydetails.js";
 import JobPosting from "../../models/company_Models/JobPostingModel.js";
 import User from "../../models/userModel.js";
+import VendorCandidateProfileHandoff from "../../models/VendorCandidateProfileHandoffModel.js";
 import {
   VendorDetails,
   VendorSubmitRequest,
@@ -746,6 +747,50 @@ export const vendorSubmitRequestlist = async (req, res) => {
   }
 };
 
+export const vendorSubmitRequestOne = async (req, res) => {
+  try {
+    const { sRId } = req.query;
+    const requestObjectId = new mongoose.Types.ObjectId(sRId);
+    const filter = {
+      _id: requestObjectId,
+      employerId: req.userId,
+      is_del: false,
+    };
+
+    const requests = await VendorSubmitRequest.find(filter)
+      .populate({
+        path: "VendorDetailsId",
+        select:
+          "contact_person_name contact_person_email contact_person_phone_number",
+      })
+      .lean();
+
+    const formattedRequests = requests.map((item) => ({
+      ...item,
+
+      // Prefer VendorDetails values, otherwise use VendorSubmitRequest values
+      contact_person_name: item.VendorDetailsId?.contact_person_name || "",
+
+      contact_person_email: item.VendorDetailsId?.contact_person_email || "",
+
+      contact_person_phone_number:
+        item.VendorDetailsId?.contact_person_phone_number || "",
+    }));
+
+    return res.status(200).json({
+      success: true,
+      data: formattedRequests,
+    });
+  } catch (error) {
+    console.error("vendor submit requests error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch vendor submit requests.",
+    });
+  }
+};
+
 export const updateVendorSubmitRequest = async (req, res) => {
   try {
     const { id } = req.params;
@@ -951,6 +996,291 @@ export const getSharedCandidate = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to fetch candidates.",
+    });
+  }
+};
+
+export const companyShortListCandidate = async (req, res) => {
+  try {
+    const { candidateIds, sRId } = req.body || {};
+
+    if (
+      typeof sRId !== "string" ||
+      !/^[0-9a-fA-F]{24}$/.test(sRId) ||
+      !Array.isArray(candidateIds) ||
+      candidateIds.length === 0 ||
+      candidateIds.length > 100 ||
+      candidateIds.some(
+        (candidateId) =>
+          typeof candidateId !== "string" ||
+          !/^[0-9a-fA-F]{24}$/.test(candidateId),
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "A valid sRId and between 1 and 100 valid candidateIds are required.",
+      });
+    }
+
+    if (!process.env.CLIENT_FRONTEND_URL || !process.env.JWT_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: "Shortlist profile-link configuration is incomplete.",
+      });
+    }
+
+    let profileUpdateUrl;
+    try {
+      const frontendUrl = new URL(process.env.CLIENT_FRONTEND_URL.trim());
+      if (!["http:", "https:"].includes(frontendUrl.protocol)) {
+        throw new Error("Client frontend URL must use HTTP or HTTPS.");
+      }
+      profileUpdateUrl = new URL("/candidate/profile/update", frontendUrl);
+    } catch (error) {
+      console.error("Invalid candidate profile URL configuration:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Candidate profile-link configuration is invalid.",
+      });
+    }
+
+    const requestObjectId = new mongoose.Types.ObjectId(sRId);
+    const employerObjectId = new mongoose.Types.ObjectId(req.userId);
+    const candidateObjectIds = [
+      ...new Set(candidateIds.map((candidateId) => candidateId.toLowerCase())),
+    ].map((candidateId) => new mongoose.Types.ObjectId(candidateId));
+
+    const submitRequest = await VendorSubmitRequest.findOne({
+      _id: requestObjectId,
+      employerId: employerObjectId,
+      is_del: false,
+      status: true,
+    })
+      .select(
+        "jobTitle vendorName email contact_person_name contact_person_email",
+      )
+      .lean();
+
+    if (!submitRequest) {
+      return res.status(404).json({
+        success: false,
+        message: "Vendor submit request not found.",
+      });
+    }
+
+    const sharedCandidates = await VendorSendCandidateModel.find({
+      VendorSubmitRequestId: requestObjectId,
+      employerId: employerObjectId,
+      CandidateId: { $in: candidateObjectIds },
+      is_del: false,
+      status: true,
+    })
+      .select("CandidateId")
+      .lean();
+
+    if (sharedCandidates.length !== candidateObjectIds.length) {
+      return res.status(404).json({
+        success: false,
+        message: "One or more candidates were not found for this request.",
+      });
+    }
+
+    const candidates = await User.find({
+      _id: { $in: candidateObjectIds },
+      role: 1,
+      is_del: false,
+      is_active: { $ne: false },
+    })
+      .select("_id name email role company_id")
+      .lean();
+
+    if (
+      candidates.length !== candidateObjectIds.length ||
+      candidates.some((candidate) => !candidate.email?.trim())
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "One or more candidate accounts are unavailable.",
+      });
+    }
+
+    const vendorEmails = [
+      ...new Set(
+        [submitRequest.email, submitRequest.contact_person_email]
+          .filter((email) => typeof email === "string" && email.trim())
+          .map((email) => email.trim().toLowerCase()),
+      ),
+    ];
+
+    if (vendorEmails.length === 0) {
+      return res.status(409).json({
+        success: false,
+        message: "The vendor does not have a notification email address.",
+      });
+    }
+
+    const [company, companyUser] = await Promise.all([
+      CompanyDetails.findOne({ userId: employerObjectId, isDel: false })
+        .select("name")
+        .lean(),
+      User.findById(employerObjectId).select("name").lean(),
+    ]);
+    const companyName =
+      company?.name?.trim() || companyUser?.name?.trim() || "GEISIL";
+
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const handoffRecords = [];
+    const candidateMailJobs = [];
+
+    for (const candidate of candidates) {
+      const ticket = randomBytes(32).toString("hex");
+      const profileUrl = new URL(profileUpdateUrl.toString());
+      profileUrl.hash = new URLSearchParams({ ticket }).toString();
+
+      handoffRecords.push({
+        ticketHash: createHash("sha256").update(ticket).digest("hex"),
+        userId: candidate._id,
+        expiresAt,
+      });
+      candidateMailJobs.push({
+        name: candidate.name,
+        email: candidate.email.trim(),
+        profileUrl: profileUrl.toString(),
+      });
+    }
+
+    await VendorSendCandidateModel.updateMany(
+      {
+        VendorSubmitRequestId: requestObjectId,
+        employerId: employerObjectId,
+        CandidateId: { $in: candidateObjectIds },
+        is_del: false,
+        status: true,
+      },
+      {
+        $set: {
+          isShortlisted: true,
+          shortlistDate: new Date(),
+          currentStatus: "shortlisted",
+        },
+      },
+    );
+
+    await VendorCandidateProfileHandoff.insertMany(handoffRecords);
+
+    const mailJobs = [
+      ...vendorEmails.map((email) =>
+        emailQueue.add("vendor_candidates_shortlisted", {
+          email,
+          recipientName:
+            submitRequest.contact_person_name || submitRequest.vendorName,
+          vendorName: submitRequest.vendorName,
+          companyName,
+          jobTitle: submitRequest.jobTitle,
+          candidateCount: candidateMailJobs.length,
+        }),
+      ),
+      ...candidateMailJobs.map((candidate) =>
+        emailQueue.add("vendor_candidate_shortlisted", {
+          ...candidate,
+          companyName,
+          jobTitle: submitRequest.jobTitle,
+        }),
+      ),
+    ];
+
+    try {
+      await Promise.all(mailJobs);
+    } catch (error) {
+      console.error(
+        "Candidates shortlisted but notification queueing failed:",
+        error,
+      );
+      return res.status(503).json({
+        success: false,
+        message:
+          "Candidates were shortlisted, but one or more notifications could not be queued.",
+        shortlistedCount: candidateMailJobs.length,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Candidates shortlisted and notifications queued.",
+      shortlistedCount: candidateMailJobs.length,
+    });
+  } catch (error) {
+    console.error("Company shortlist candidates error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to shortlist candidates.",
+    });
+  }
+};
+
+export const redeemCompanyShortlistProfileLink = async (req, res) => {
+  try {
+    const { ticket } = req.body || {};
+    if (typeof ticket !== "string" || !/^[a-f0-9]{64}$/i.test(ticket)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid profile-link ticket is required.",
+      });
+    }
+
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: "Authentication is temporarily unavailable.",
+      });
+    }
+
+    const handoff = await VendorCandidateProfileHandoff.findOneAndDelete({
+      ticketHash: createHash("sha256").update(ticket).digest("hex"),
+      expiresAt: { $gt: new Date() },
+    });
+
+    if (!handoff) {
+      return res.status(401).json({
+        success: false,
+        message: "This profile link has expired or was already used.",
+      });
+    }
+
+    const candidate = await User.findOne({
+      _id: handoff.userId,
+      role: 1,
+      is_del: false,
+      is_active: { $ne: false },
+    }).select("_id name role company_id");
+
+    if (!candidate) {
+      return res.status(401).json({
+        success: false,
+        message: "The candidate account is unavailable.",
+      });
+    }
+
+    const token = jwt.sign(
+      { userId: candidate._id, companyId: candidate.company_id || null },
+      process.env.JWT_SECRET,
+      { expiresIn: "24h" },
+    );
+
+    return res.status(200).json({
+      success: true,
+      token,
+      user: {
+        name: candidate.name,
+        role: candidate.role,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to redeem candidate profile link:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to sign in from this profile link.",
     });
   }
 };
