@@ -350,7 +350,7 @@ export const respondToJobInvitation = async (req, res) => {
       willingToRelocate: "Not specified",
       experienceLevel: "Not specified",
       acceptedTerms: true,
-      recruitmentSources: "Direct",
+      recruitmentSources: "Job Portals",
       miscellaneousJobTitle: invitation?.miscellaneousJobTitle || "",
     });
     //}

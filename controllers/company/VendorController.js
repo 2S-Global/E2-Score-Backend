@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import { createHash, randomBytes } from "node:crypto";
 import CompanyDetails from "../../models/company_Models/companydetails.js";
 import JobPosting from "../../models/company_Models/JobPostingModel.js";
+import JobApplication from "../../models/jobApplicationModel.js";
 import User from "../../models/userModel.js";
 import VendorCandidateProfileHandoff from "../../models/VendorCandidateProfileHandoffModel.js";
 import {
@@ -296,9 +297,7 @@ export const listVendors = async (req, res) => {
 export const getVendor = async (req, res) => {
   try {
     if (!/^[a-f\d]{24}$/i.test(req.params.id)) {
-      return res
-        .status(422)
-        .json({ success: false, message: "Invalid vendor id." });
+      return res.status(422).json({ success: false, message: "Invalid id." });
     }
 
     const vendor = await VendorDetails.findOne({
@@ -1000,6 +999,133 @@ export const getSharedCandidate = async (req, res) => {
   }
 };
 
+export const getSharedSortListCandidate = async (req, res) => {
+  try {
+    const { sRId, sort = "createdAt", sortOrder = "desc" } = req.query;
+
+    if (!sRId) {
+      return res.status(400).json({
+        success: false,
+        message: "sRId is required.",
+      });
+    }
+
+    if (
+      typeof sRId !== "string" ||
+      !mongoose.Types.ObjectId.isValid(sRId) ||
+      !/^[0-9a-fA-F]{24}$/.test(sRId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid sRId format.",
+      });
+    }
+
+    const sortFields = {
+      currentStatus: "currentStatus",
+      phone_number: "candidateDetails.phone_number",
+      createdAt: "createdAt",
+      name: "candidateDetails.name",
+      email: "candidateDetails.email",
+    };
+
+    const sortField = sortFields[sort] || "createdAt";
+    const order = sortOrder === "asc" ? 1 : -1;
+
+    const userId = req.userId;
+    const requestObjectId = new mongoose.Types.ObjectId(sRId);
+    const userObjectId = new mongoose.Types.ObjectId(userId);
+
+    const candidates = await VendorSendCandidateModel.aggregate([
+      {
+        $match: {
+          VendorSubmitRequestId: requestObjectId,
+          is_del: false,
+          employerId: userObjectId,
+          currentStatus: "shortlisted",
+        },
+      },
+      {
+        $lookup: {
+          from: "vendorcandidates",
+          localField: "CandidateId",
+          foreignField: "CandidateId",
+          as: "candidateDetails",
+        },
+      },
+      {
+        $unwind: {
+          path: "$candidateDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "jobpostinglists",
+          let: { jobId: "$jobId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$_id", "$$jobId"] },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                jobTitle: 1,
+              },
+            },
+          ],
+          as: "jobpost",
+        },
+      },
+      {
+        $unwind: {
+          path: "$jobpost",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "jobapplications",
+          let: { candidateId: "$CandidateId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$userId", "$$candidateId"] },
+              },
+            },
+          ],
+          as: "jobapplications",
+        },
+      },
+      {
+        $unwind: {
+          path: "$jobapplications",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $sort: {
+          [sortField]: order,
+        },
+      },
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: candidates,
+    });
+  } catch (error) {
+    console.error("List candidates error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch candidates.",
+    });
+  }
+};
+
 export const companyShortListCandidate = async (req, res) => {
   try {
     const { candidateIds, sRId } = req.body || {};
@@ -1058,7 +1184,7 @@ export const companyShortListCandidate = async (req, res) => {
       status: true,
     })
       .select(
-        "jobTitle vendorName email contact_person_name contact_person_email",
+        "jobId jobTitle vendorName email contact_person_name contact_person_email",
       )
       .lean();
 
@@ -1132,6 +1258,26 @@ export const companyShortListCandidate = async (req, res) => {
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
     const handoffRecords = [];
     const candidateMailJobs = [];
+
+    await Promise.all(
+      candidateObjectIds.map((candidateId) =>
+        JobApplication.findOneAndUpdate(
+          { jobId: submitRequest.jobId, userId: candidateId },
+          {
+            $set: { isVendorSubmitted: true, recruitmentSources: "Referrals" },
+            $setOnInsert: {
+              noticePeriod: "Not specified",
+              preferredTime: "Not specified",
+              availabilityOnSaturday: "Not specified",
+              willingToRelocate: "Not specified",
+              experienceLevel: "Not specified",
+              acceptedTerms: true,
+            },
+          },
+          { upsert: true, new: true, setDefaultsOnInsert: true },
+        ),
+      ),
+    );
 
     for (const candidate of candidates) {
       const ticket = randomBytes(32).toString("hex");

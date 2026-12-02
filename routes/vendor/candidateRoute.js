@@ -12,6 +12,8 @@ import {
   vendorSendSingleCandidateMultipleEmployer,
   getSharedCandidate,
   singleCandidate,
+  getSharedSortListCandidate,
+  employerSubmitRequestOne,
 } from "../../controllers/vendor/candidateController.js";
 import userAuth from "../../middleware/authMiddleware.js";
 import VendorMiddleware from "../../middleware/vendorMiddleware.js";
@@ -57,11 +59,19 @@ candidateRouter.post(
   "/send-single-candidate-multiple-employers",
   vendorSendSingleCandidateMultipleEmployer,
 );
+candidateRouter.get(
+  "/get-employer-submit-request-one",
+  employerSubmitRequestOne,
+);
 candidateRouter.get("/", listCandidates);
 
 candidateRouter.get("/employer-request", listEmployerSubmitRequest);
 candidateRouter.get("/single-employer-request", employerSubmitRequest);
 candidateRouter.get("/shared-candidate", getSharedCandidate);
+candidateRouter.get(
+  "/get-shared-sortlist-candidate",
+  getSharedSortListCandidate,
+);
 candidateRouter.get("/:id", getCandidate);
 candidateRouter.put("/:id", uploadCv, updateCandidate);
 candidateRouter.delete("/:id", deleteCandidate);

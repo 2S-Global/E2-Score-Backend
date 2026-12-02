@@ -1298,6 +1298,111 @@ export const employerSubmitRequest = async (req, res) => {
   }
 };
 
+/* export const getSharedCandidate = async (req, res) => {
+  try {
+    const { sRId, sort = "createdAt", sortOrder = "desc" } = req.query;
+
+    if (!sRId) {
+      return res.status(400).json({
+        success: false,
+        message: "sRId is required.",
+      });
+    }
+
+    if (
+      typeof sRId !== "string" ||
+      !mongoose.Types.ObjectId.isValid(sRId) ||
+      !/^[0-9a-fA-F]{24}$/.test(sRId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid sRId format.",
+      });
+    }
+
+    const sortFields = {
+      currentStatus: "currentStatus",
+      phone_number: "candidateDetails.phone_number",
+      createdAt: "createdAt",
+      name: "candidateDetails.name",
+      email: "candidateDetails.email",
+    };
+
+    const sortField = sortFields[sort] || "createdAt";
+    const order = sortOrder === "asc" ? 1 : -1;
+
+    const userId = req.userId;
+    const requestObjectId = new mongoose.Types.ObjectId(sRId);
+    const userObjectId = new mongoose.Types.ObjectId(userId);
+
+    const candidates = await VendorSendCandidateModel.aggregate([
+      {
+        $match: {
+          VendorSubmitRequestId: requestObjectId,
+          is_del: false,
+          VendorId: userObjectId,
+        },
+      },
+      {
+        $lookup: {
+          from: "vendorcandidates",
+          localField: "CandidateId",
+          foreignField: "CandidateId",
+          as: "candidateDetails",
+        },
+      },
+      {
+        $unwind: {
+          path: "$candidateDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "jobpostinglists",
+          let: { jobId: "$jobId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$_id", "$$jobId"] },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                jobTitle: 1,
+              },
+            },
+          ],
+          as: "jobpost",
+        },
+      },
+      {
+        $unwind: {
+          path: "$jobpost",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $sort: {
+          [sortField]: order,
+        },
+      },
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: candidates,
+    });
+  } catch (error) {
+    console.error("List candidates error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch candidates.",
+    });
+  }
+}; */
 export const getSharedCandidate = async (req, res) => {
   try {
     const { sRId, sort = "createdAt", sortOrder = "desc" } = req.query;
@@ -1400,6 +1505,168 @@ export const getSharedCandidate = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to fetch candidates.",
+    });
+  }
+};
+export const getSharedSortListCandidate = async (req, res) => {
+  try {
+    const { sRId, sort = "createdAt", sortOrder = "desc" } = req.query;
+
+    if (!sRId) {
+      return res.status(400).json({
+        success: false,
+        message: "sRId is required.",
+      });
+    }
+
+    if (
+      typeof sRId !== "string" ||
+      !mongoose.Types.ObjectId.isValid(sRId) ||
+      !/^[0-9a-fA-F]{24}$/.test(sRId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid sRId format.",
+      });
+    }
+
+    const sortFields = {
+      currentStatus: "currentStatus",
+      phone_number: "candidateDetails.phone_number",
+      createdAt: "createdAt",
+      name: "candidateDetails.name",
+      email: "candidateDetails.email",
+    };
+
+    const sortField = sortFields[sort] || "createdAt";
+    const order = sortOrder === "asc" ? 1 : -1;
+
+    const userId = req.userId;
+    const requestObjectId = new mongoose.Types.ObjectId(sRId);
+    const userObjectId = new mongoose.Types.ObjectId(userId);
+
+    const candidates = await VendorSendCandidateModel.aggregate([
+      {
+        $match: {
+          VendorSubmitRequestId: requestObjectId,
+          is_del: false,
+          VendorId: userObjectId,
+          currentStatus: "shortlisted",
+        },
+      },
+      {
+        $lookup: {
+          from: "vendorcandidates",
+          localField: "CandidateId",
+          foreignField: "CandidateId",
+          as: "candidateDetails",
+        },
+      },
+      {
+        $unwind: {
+          path: "$candidateDetails",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "jobpostinglists",
+          let: { jobId: "$jobId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$_id", "$$jobId"] },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                jobTitle: 1,
+              },
+            },
+          ],
+          as: "jobpost",
+        },
+      },
+      {
+        $unwind: {
+          path: "$jobpost",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "jobapplications",
+          let: { candidateId: "$CandidateId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$userId", "$$candidateId"] },
+              },
+            },
+          ],
+          as: "jobapplications",
+        },
+      },
+      {
+        $unwind: {
+          path: "$jobapplications",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $sort: {
+          [sortField]: order,
+        },
+      },
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: candidates,
+    });
+  } catch (error) {
+    console.error("List candidates error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch candidates.",
+    });
+  }
+};
+
+export const employerSubmitRequestOne = async (req, res) => {
+  try {
+    const { sRId } = req.query;
+    const requestObjectId = new mongoose.Types.ObjectId(sRId);
+    const filter = {
+      _id: requestObjectId,
+      VendorId: req.userId,
+      is_del: false,
+    };
+
+    const requests = await VendorSubmitRequest.find(filter)
+
+      .populate({
+        path: "employerId",
+        select: "name email phone_number",
+      })
+      .lean();
+
+    const formattedRequests = requests.map((item) => ({
+      ...item,
+    }));
+
+    return res.status(200).json({
+      success: true,
+      data: formattedRequests,
+    });
+  } catch (error) {
+    console.error("vendor submit requests error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch vendor submit requests.",
     });
   }
 };

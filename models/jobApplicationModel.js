@@ -112,7 +112,10 @@ const jobApplicationSchema = new mongoose.Schema(
     recruitmentSources: {
       type: String,
     },
-
+    isVendorSubmitted: {
+      type: Boolean,
+      default: false,
+    },
     isDel: {
       type: Boolean,
       default: false,

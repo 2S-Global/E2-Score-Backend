@@ -13,6 +13,7 @@ import {
   vendorSubmitRequestOne,
   companyShortListCandidate,
   redeemCompanyShortlistProfileLink,
+  getSharedSortListCandidate,
 } from "../../controllers/company/VendorController.js";
 import userAuth from "../../middleware/authMiddleware.js";
 import Companymid from "../../middleware/companyMiddleware.js";
@@ -40,6 +41,7 @@ vendorRouter.put(
 );
 vendorRouter.get("/submit-request/list", vendorSubmitRequestlist);
 vendorRouter.get("/get-shared-candidate", getSharedCandidate);
+vendorRouter.get("/get-shared-sortlist-candidate", getSharedSortListCandidate);
 vendorRouter.get("/get-vendor-submit-request-one", vendorSubmitRequestOne);
 vendorRouter.get("/", listVendors);
 vendorRouter.get("/:id", getVendor);
