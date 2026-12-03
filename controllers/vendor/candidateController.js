@@ -13,6 +13,10 @@ import jwt from "jsonwebtoken";
 import { randomBytes } from "node:crypto";
 import { emailQueue } from "../../queues/emailQueue.js";
 import mongoose from "mongoose";
+import {
+  GetProgressBulk,
+  getFillupProfileMinimal,
+} from "../../utility/helper/getFillupProfile.js";
 const candidateFields = ["name", "email", "phone_number"];
 const candidateSearchFields = ["name", "email", "phone_number"];
 const sortFields = new Set([
@@ -1495,9 +1499,29 @@ export const getSharedCandidate = async (req, res) => {
       },
     ]);
 
+    const candidateIds = [
+      ...new Set(
+        candidates
+          .map((candidate) => candidate.CandidateId?.toString())
+          .filter(Boolean),
+      ),
+    ];
+    const [profileProgress, minimumFillupCount] = await Promise.all([
+      GetProgressBulk(candidateIds),
+      getFillupProfileMinimal(candidateIds),
+    ]);
+
     return res.status(200).json({
       success: true,
-      data: candidates,
+      data: candidates.map((candidate) => {
+        const candidateId = candidate.CandidateId?.toString();
+
+        return {
+          ...candidate,
+          profilePercentage: profileProgress[candidateId] ?? 0,
+          minimumFilupcout: minimumFillupCount[candidateId] ?? 0,
+        };
+      }),
     });
   } catch (error) {
     console.error("List candidates error:", error);
@@ -1597,11 +1621,16 @@ export const getSharedSortListCandidate = async (req, res) => {
       {
         $lookup: {
           from: "jobapplications",
-          let: { candidateId: "$CandidateId" },
+          let: { candidateId: "$CandidateId", jobId: "$jobId" },
           pipeline: [
             {
               $match: {
-                $expr: { $eq: ["$userId", "$$candidateId"] },
+                $expr: {
+                  $and: [
+                    { $eq: ["$userId", "$$candidateId"] },
+                    { $eq: ["$jobId", "$$jobId"] },
+                  ],
+                },
               },
             },
           ],
@@ -1621,9 +1650,29 @@ export const getSharedSortListCandidate = async (req, res) => {
       },
     ]);
 
+    const candidateIds = [
+      ...new Set(
+        candidates
+          .map((candidate) => candidate.CandidateId?.toString())
+          .filter(Boolean),
+      ),
+    ];
+    const [profileProgress, minimumFillupCount] = await Promise.all([
+      GetProgressBulk(candidateIds),
+      getFillupProfileMinimal(candidateIds),
+    ]);
+
     return res.status(200).json({
       success: true,
-      data: candidates,
+      data: candidates.map((candidate) => {
+        const candidateId = candidate.CandidateId?.toString();
+
+        return {
+          ...candidate,
+          profilePercentage: profileProgress[candidateId] ?? 0,
+          minimumFilupcout: minimumFillupCount[candidateId] ?? 0,
+        };
+      }),
     });
   } catch (error) {
     console.error("List candidates error:", error);

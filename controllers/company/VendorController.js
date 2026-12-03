@@ -1088,11 +1088,16 @@ export const getSharedSortListCandidate = async (req, res) => {
       {
         $lookup: {
           from: "jobapplications",
-          let: { candidateId: "$CandidateId" },
+          let: { candidateId: "$CandidateId", jobId: "$jobId" },
           pipeline: [
             {
               $match: {
-                $expr: { $eq: ["$userId", "$$candidateId"] },
+                $expr: {
+                  $and: [
+                    { $eq: ["$userId", "$$candidateId"] },
+                    { $eq: ["$jobId", "$$jobId"] },
+                  ],
+                },
               },
             },
           ],

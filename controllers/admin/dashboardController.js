@@ -5,6 +5,10 @@ import mongoose from "mongoose";
 import CompanyPackage from "../../models/companyPackageModel.js";
 import JobApplication from "../../models/jobApplicationModel.js";
 import Job from "../../models/company_Models/JobPostingModel.js";
+import {
+  GetProgressBulk,
+  getFillupProfileMinimal,
+} from "../../utility/helper/getFillupProfile.js";
 /**
  * @route POST /api/dashboard/getTotal
  * @summary getting the totals of all blocks in admin dashboard
@@ -1432,11 +1436,29 @@ export const getAllJobApplicantsList = async (req, res) => {
     const totalCount = metadata[0]?.total || 0;
 
     console.log("is it wokring==>", data);
+    const candidateIds = [
+      ...new Set(
+        data.map((candidate) => candidate.userId?.toString()).filter(Boolean),
+      ),
+    ];
+    const [profileProgress, minimumFillupCount] = await Promise.all([
+      GetProgressBulk(candidateIds),
+      getFillupProfileMinimal(candidateIds),
+    ]);
+    const dataWithProfileProgress = data.map((candidate) => {
+      const candidateId = candidate.userId?.toString();
+
+      return {
+        ...candidate,
+        profilePercentage: profileProgress[candidateId] ?? 0,
+        minimumFilupcout: minimumFillupCount[candidateId] ?? 0,
+      };
+    });
 
     return res.status(200).json({
       success: true,
       count: totalCount,
-      data,
+      data: dataWithProfileProgress,
       pagination: {
         page,
         limit,
