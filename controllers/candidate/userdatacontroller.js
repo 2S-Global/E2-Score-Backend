@@ -117,7 +117,7 @@ export const getUserBySql = async (req, res) => {
 export const getUser = async (req, res) => {
   try {
     const user_id = req.query.Id || req.userId;
-    const user = await User.findById(user_id).lean();
+    const user = await User.findById(user_id).select("-password").lean();
 
     const progress = await GetProgress(user_id);
 
