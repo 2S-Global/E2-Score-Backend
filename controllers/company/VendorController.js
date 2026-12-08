@@ -1223,7 +1223,7 @@ export const companyShortListCandidate = async (req, res) => {
       is_del: false,
       is_active: { $ne: false },
     })
-      .select("_id name email role company_id")
+      .select("_id name email role company_id isVerified")
       .lean();
 
     if (
@@ -1263,6 +1263,7 @@ export const companyShortListCandidate = async (req, res) => {
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
     const handoffRecords = [];
     const candidateMailJobs = [];
+    const candidateRegistrationJobs = [];
 
     await Promise.all(
       candidateObjectIds.map((candidateId) =>
@@ -1288,6 +1289,28 @@ export const companyShortListCandidate = async (req, res) => {
       const ticket = randomBytes(32).toString("hex");
       const profileUrl = new URL(profileUpdateUrl.toString());
       profileUrl.hash = new URLSearchParams({ ticket }).toString();
+
+      if (!candidate.isVerified) {
+        const password = randomBytes(18).toString("base64url");
+        const updatedCandidate = await User.findOneAndUpdate(
+          { _id: candidate._id, isVerified: false },
+          { $set: { password: await bcrypt.hash(password, 10) } },
+          { new: false },
+        )
+          .select("_id")
+          .lean();
+
+        if (updatedCandidate) {
+          candidateRegistrationJobs.push({
+            name: candidate.name,
+            email: candidate.email.trim(),
+            password,
+            token: jwt.sign({ userId: candidate._id }, process.env.JWT_SECRET, {
+              expiresIn: "30d",
+            }),
+          });
+        }
+      }
 
       handoffRecords.push({
         ticketHash: createHash("sha256").update(ticket).digest("hex"),
@@ -1321,7 +1344,7 @@ export const companyShortListCandidate = async (req, res) => {
     await VendorCandidateProfileHandoff.insertMany(handoffRecords);
 
     const mailJobs = [
-      ...vendorEmails.map((email) =>
+      /*  ...vendorEmails.map((email) =>
         emailQueue.add("vendor_candidates_shortlisted", {
           email,
           recipientName:
@@ -1331,13 +1354,16 @@ export const companyShortListCandidate = async (req, res) => {
           jobTitle: submitRequest.jobTitle,
           candidateCount: candidateMailJobs.length,
         }),
-      ),
-      ...candidateMailJobs.map((candidate) =>
+      ), */
+      /*   ...candidateMailJobs.map((candidate) =>
         emailQueue.add("vendor_candidate_shortlisted", {
           ...candidate,
           companyName,
           jobTitle: submitRequest.jobTitle,
         }),
+      ), */
+      ...candidateRegistrationJobs.map((candidate) =>
+        emailQueue.add("candidate_registration", candidate),
       ),
     ];
 

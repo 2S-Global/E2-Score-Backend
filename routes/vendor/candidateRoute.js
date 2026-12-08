@@ -17,6 +17,7 @@ import {
   vendorDashbordCount,
   vendorUnreadRequest,
   vendorUnreadRequestUpdate,
+  getVendorMonthlyCandidateStats,
 } from "../../controllers/vendor/candidateController.js";
 import userAuth from "../../middleware/authMiddleware.js";
 import VendorMiddleware from "../../middleware/vendorMiddleware.js";
@@ -73,6 +74,7 @@ candidateRouter.get("/unread-request", vendorUnreadRequest);
 candidateRouter.get("/employer-request", listEmployerSubmitRequest);
 candidateRouter.get("/single-employer-request", employerSubmitRequest);
 candidateRouter.get("/shared-candidate", getSharedCandidate);
+candidateRouter.get("/monthly-candidate-stats", getVendorMonthlyCandidateStats);
 candidateRouter.put("/unread-request-update", vendorUnreadRequestUpdate);
 candidateRouter.get(
   "/get-shared-sortlist-candidate",

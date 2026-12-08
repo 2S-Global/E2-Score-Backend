@@ -20,9 +20,30 @@ export const vendorCandidatesSharedEmployerTemplate = ({
   candidateCount,
 }) =>
   GeneralMailLayout(`
-    <p>Dear <strong>${escapeHtml(employerName)}</strong>,</p>
-    <p>We are pleased to inform you that <strong>${escapeHtml(vendorName)}</strong> has shared <strong>${escapeHtml(candidateCount)}</strong> candidate(s) with <strong>${escapeHtml(companyName)}</strong> for the <strong>${escapeHtml(jobTitle)}</strong> position.</p>
-    <p>Kindly review the submitted profiles and consider the candidates based on your hiring requirements. If their qualifications and experience align with your expectations, your recruitment team may proceed with the next steps in the selection process.</p>
-    <p>We look forward to your feedback.</p>
-    <p>Best regards,<br /><strong>${escapeHtml(vendorName)}</strong></p>
+     <p>
+    Dear <strong>${escapeHtml(employerName)}</strong>,
+  </p>
+
+  <p>
+    We are pleased to inform you that
+    <strong>${escapeHtml(vendorName)}</strong> has successfully submitted
+    <strong>${escapeHtml(candidateCount)}</strong> candidate(s) to
+    <strong>${escapeHtml(companyName)}</strong> for the position of
+    <strong>${escapeHtml(jobTitle)}</strong>.
+  </p>
+
+  <p>
+    We kindly request you to review the submitted candidate profiles and
+    evaluate their qualifications and experience against your hiring
+    requirements. If the candidates meet your expectations, your recruitment
+    team may proceed with the next steps in the selection process.
+  </p>
+
+  <p>We would appreciate your feedback and look forward to hearing from you.</p>
+
+  <p>
+    Best regards,
+    <br />
+    <strong>${escapeHtml(vendorName)}</strong>
+  </p>
   `);

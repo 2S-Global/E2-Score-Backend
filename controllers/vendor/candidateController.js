@@ -234,19 +234,19 @@ export const addCandidate = async (req, res) => {
         process.env.JWT_SECRET,
         { expiresIn: "30d" },
       );
-      await emailQueue.add("candidate_registration", {
+      /*   await emailQueue.add("candidate_registration", {
         name: candidateUser.name,
         email: candidateUser.email,
         password: newAccountPassword,
         token: verificationToken,
-      });
+      }); */
     }
 
-    await emailQueue.add("vendor_candidate_notice", {
+    /* await emailQueue.add("vendor_candidate_notice", {
       name: candidateUser.name,
       email: candidateUser.email,
       vendorName,
-    });
+    }); */
 
     return res.status(201).json({
       success: true,
@@ -738,7 +738,7 @@ export const VendorSendCandidate = async (req, res) => {
 
     if (notificationData) {
       try {
-        const notificationJobs = notificationData.candidates.map(
+        /*  const notificationJobs = notificationData.candidates.map(
           ({ candidateName, email }) =>
             emailQueue.add("vendor_candidate_shared", {
               candidateName,
@@ -747,8 +747,8 @@ export const VendorSendCandidate = async (req, res) => {
               companyName: notificationData.companyName,
               jobTitle: notificationData.jobTitle,
             }),
-        );
-
+        ); */
+        const notificationJobs = [];
         notificationJobs.push(
           emailQueue.add("vendor_candidates_shared_employer", {
             employerName: notificationData.employerName,
@@ -997,13 +997,13 @@ export const vendorSendSingleCandidateMultipleEmployer = async (req, res) => {
 
         try {
           await Promise.all([
-            emailQueue.add("vendor_candidate_shared", {
+            /*    emailQueue.add("vendor_candidate_shared", {
               candidateName: candidateUser.name || "Candidate",
               email: candidateUser.email,
               vendorName,
               companyName,
               jobTitle: submitRequest.jobTitle,
-            }),
+            }), */
             emailQueue.add("vendor_candidates_shared_employer", {
               employerName: employerUser.name || "Employer",
               employerEmail: employerUser.email,
@@ -1690,5 +1690,100 @@ export const vendorUnreadRequestUpdate = async (req, res) => {
     return res
       .status(500)
       .json({ success: false, message: "Unable to update." });
+  }
+};
+
+export const getVendorMonthlyCandidateStats = async (req, res) => {
+  try {
+    const year = parsePositiveInteger(
+      req.query.year,
+      new Date().getFullYear(),
+      9999,
+    );
+
+    if (!year) {
+      return res.status(422).json({
+        success: false,
+        message: "Invalid year.",
+      });
+    }
+
+    const vendorId = new mongoose.Types.ObjectId(req.userId);
+
+    const pipeline = [
+      {
+        $match: {
+          VendorId: vendorId,
+          is_del: false,
+          createdAt: {
+            $gte: new Date(`${year}-01-01T00:00:00.000Z`),
+            $lt: new Date(`${year + 1}-01-01T00:00:00.000Z`),
+          },
+        },
+      },
+
+      // Group candidates by month
+      {
+        $group: {
+          _id: {
+            $month: "$createdAt",
+          },
+          requested: {
+            $sum: { $ifNull: ["$candidateCount", 0] },
+          },
+          shared: {
+            $sum: { $ifNull: ["$sharedCandidate", 0] },
+          },
+        },
+      },
+
+      {
+        $sort: {
+          _id: 1,
+        },
+      },
+    ];
+
+    const result = await VendorSubmitRequest.aggregate(pipeline);
+
+    // Prepare all 12 months
+    const monthNames = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+
+    const monthlyData = monthNames.map((month, index) => {
+      const monthData = result.find((item) => item._id === index + 1);
+
+      return {
+        month,
+        requested: monthData?.requested || 0,
+        shared: monthData?.shared || 0,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        monthly_candidates: monthlyData,
+      },
+    });
+  } catch (error) {
+    console.error("Monthly candidate stats error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch monthly candidate statistics.",
+    });
   }
 };

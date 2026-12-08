@@ -29,7 +29,7 @@ export const candidateRegistrationTemplate = (name, email, password, token) => {
         </ul>
       
         <p>
-          We are confident that E2 Score will significantly improve your recruitment and job search experience by making the process faster, easier, and more reliable for both candidates and employers.
+          We are confident that GEISIL will significantly improve your recruitment and job search experience by making the process faster, easier, and more reliable for both candidates and employers.
         </p>
       
         <p>
