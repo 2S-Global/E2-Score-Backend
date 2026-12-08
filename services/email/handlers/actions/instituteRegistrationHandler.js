@@ -8,7 +8,7 @@ export const instituteRegistrationHandler = async (job) => {
     await sendMail({
         type: "registration",
       to: email,
-      subject: "Access Credentials for Geisil",
+      subject: "Access Credentials for GEISIL",
       html: html,
     });
 };

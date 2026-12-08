@@ -11,7 +11,7 @@ export const instituteStudentImportCredentialsTemplate = (
         <p>
           We are pleased to provide you with access to our newly launched platform,
           <a href="https://services.geisil.com" target="_blank">https://services.geisil.com</a>,
-          <strong>Geisil</strong> is a comprehensive job and career platform designed for both candidates and companies. Candidates can register, update their professional profiles, and apply to job opportunities. Employers can sign in, post jobs, and verify candidates who have listed their company in their employment details. Institutes also have the ability to verify candidates in a similar way.
+          <strong>GEISIL</strong> is a comprehensive job and career platform designed for both candidates and companies. Candidates can register, update their professional profiles, and apply to job opportunities. Employers can sign in, post jobs, and verify candidates who have listed their company in their employment details. Institutes also have the ability to verify candidates in a similar way.
         </p>
       
         <p>Your candidate account has been successfully created with the following credentials:</p>
@@ -34,7 +34,7 @@ export const instituteStudentImportCredentialsTemplate = (
           <li><strong>Phone:</strong> 9831823898</li>
         </ul>
       
-        <p>Thank you for choosing <strong>Geisil India Limited</strong>.</p>
+        <p>Thank you for choosing <strong>GEISIL India Limited</strong>.</p>
       
         <br />
         <p>Sincerely,<br /> Global Employability Information Services India Limited</p>

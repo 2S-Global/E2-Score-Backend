@@ -7,7 +7,7 @@ export const candidateRegistrationTemplate = (name, email, password, token) => {
         <p>
           We are pleased to provide you with access to our newly launched platform,
           <a href="https://services.geisil.com" target="_blank">https://services.geisil.com</a>,
-          <strong>Geisil</strong> is a comprehensive job and career platform designed for both candidates and companies. Candidates can register, update their professional profiles, and apply to job opportunities. Employers can sign in, post jobs, and verify candidates who have listed their company in their employment details. Institutes also have the ability to verify candidates in a similar way.
+          <strong>GEISIL</strong> is a comprehensive job and career platform designed for both candidates and companies. Candidates can register, update their professional profiles, and apply to job opportunities. Employers can sign in, post jobs, and verify candidates who have listed their company in their employment details. Institutes also have the ability to verify candidates in a similar way.
         </p>
             
         <p>Your corporate account has been successfully created with the following credentials:</p>
@@ -18,7 +18,7 @@ export const candidateRegistrationTemplate = (name, email, password, token) => {
       
        <p>Click the link  to verify your email: <a href="${process.env.BACKEND_URL}/api/auth/verify-email/${token}">Verify Email</a></p>
       
-        <p><strong>Key Features and Benefits of Geisil:</strong></p>
+        <p><strong>Key Features and Benefits of GEISIL:</strong></p>
         <ul>
           <li>Job Search & Applications: Candidates can explore and apply to a wide range of job opportunities.</li>
           <li>Profile Management: Build and update a complete professional profile including education, skills, and work experience.</li>
