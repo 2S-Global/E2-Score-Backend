@@ -1355,7 +1355,7 @@ export const companyShortListCandidate = async (req, res) => {
           candidateCount: candidateMailJobs.length,
         }),
       ), */
-      /*   ...candidateMailJobs.map((candidate) =>
+      /*  ...candidateMailJobs.map((candidate) =>
         emailQueue.add("vendor_candidate_shortlisted", {
           ...candidate,
           companyName,
