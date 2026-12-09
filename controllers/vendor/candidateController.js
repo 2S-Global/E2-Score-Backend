@@ -1622,14 +1622,26 @@ export const vendorDashbordCount = async (req, res) => {
       is_del: false,
     };
 
-    const [candidates, requests] = await Promise.all([
-      VendorCandidates.countDocuments(filter),
-      VendorSubmitRequest.countDocuments(filter),
-    ]);
+    const [candidates, requests, notyetshared, shortlisted] = await Promise.all(
+      [
+        VendorCandidates.countDocuments(filter),
+        VendorSubmitRequest.countDocuments(filter),
+        VendorSubmitRequest.countDocuments({ ...filter, sharedCandidate: 0 }),
+        VendorSendCandidateModel.countDocuments({
+          ...filter,
+          currentStatus: "shortlisted",
+        }),
+      ],
+    );
 
     return res.status(200).json({
       success: true,
-      data: { candidates: candidates || 0, requests: requests || 0 },
+      data: {
+        candidates: candidates || 0,
+        requests: requests || 0,
+        notyetshared: notyetshared || 0,
+        shortlisted: shortlisted || 0,
+      },
     });
   } catch (error) {
     console.error("vendor dashboard count error:", error);
