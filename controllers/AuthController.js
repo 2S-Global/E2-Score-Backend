@@ -730,8 +730,9 @@ export const verifyEmail = async (req, res) => {
     const { userId } = decoded;
 
     const user = await User.findById(userId);
+    console.log("wwwwwwwwwwwwww rrrrrrrrrrrrrrrrrrrr=>", user, userId);
     if (!user) {
-      return res
+      /* return res
         .status(404)
         .send(
           generateHTML(
@@ -740,11 +741,15 @@ export const verifyEmail = async (req, res) => {
             "The user associated with this token does not exist.",
             "red",
           ),
-        );
+      ); */
+      return res.status(400).json({
+        success: false,
+        message: "The user associated with this token does not exist.",
+      });
     }
 
     if (user.isVerified) {
-      return res
+      /* return res
         .status(200)
         .send(
           generateHTML(
@@ -753,13 +758,18 @@ export const verifyEmail = async (req, res) => {
             "Your email address has already been verified. You can log in now.",
             "green",
           ),
-        );
+      ); */
+
+      return res.status(200).json({
+        success: true,
+        message: "You're Already Verified!",
+      });
     }
 
     user.isVerified = true;
     await user.save();
 
-    return res
+    /*     return res
       .status(200)
       .send(
         generateHTML(
@@ -768,10 +778,15 @@ export const verifyEmail = async (req, res) => {
           "Your email has been verified successfully. You can now access all features.",
           "#28a745",
         ),
-      );
+    ); */
+    return res.status(200).json({
+      success: true,
+      message:
+        "Your email has been verified successfully. You can now access all features.",
+    });
   } catch (error) {
     console.error(error);
-    return res
+    /*    return res
       .status(400)
       .send(
         generateHTML(
@@ -780,7 +795,12 @@ export const verifyEmail = async (req, res) => {
           "The verification link is invalid or has expired. Please try again or contact support.",
           "red",
         ),
-      );
+    ); */
+    return res.status(400).json({
+      success: false,
+      message:
+        "The verification link is invalid or has expired. Please try again or contact support.",
+    });
   }
 };
 

@@ -2958,7 +2958,7 @@ export const comparativeStudy = async (req, res) => {
 export const comparativeStudyList = async (req, res) => {
   try {
     const userId = req.userId;
-
+    const today = new Date();
     // Pagination
     const pageValue = Number.parseInt(req.query.page, 10);
     const limitValue = Number.parseInt(req.query.limit, 10);
@@ -2967,8 +2967,8 @@ export const comparativeStudyList = async (req, res) => {
 
     const limit =
       Number.isInteger(limitValue) && limitValue > 0
-        ? Math.min(limitValue, 100)
-        : 15;
+        ? Math.min(limitValue, 40)
+        : 40;
 
     // Sorting
     const sortFields = {
@@ -3027,7 +3027,7 @@ export const comparativeStudyList = async (req, res) => {
 
     // 1. Get jobs posted by logged-in user
     const myJobs = await Job.find(
-      { userId: userId, is_del: false },
+      { userId: userId, is_del: false, jobExpiryDate: { $gte: today } },
       { _id: 1 },
     );
 

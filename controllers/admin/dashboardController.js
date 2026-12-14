@@ -1216,6 +1216,11 @@ export const getAllJobApplicantsList = async (req, res) => {
     }
 
     const jobIds = myJobs.map((job) => job._id);
+    const applicationIds = applicationId
+      ? applicationId
+          .split(",")
+          .map((id) => new mongoose.Types.ObjectId(id.trim()))
+      : [];
 
     // 2️⃣ Get applicants for those jobs
     const appliedCandidates = await JobApplication.aggregate([
@@ -1224,8 +1229,8 @@ export const getAllJobApplicantsList = async (req, res) => {
           jobId: { $in: jobIds },
           // status: "applied", // ✅ only applied candidates
           isDel: false,
-          ...(applicationId
-            ? { _id: new mongoose.Types.ObjectId(applicationId) }
+          ...(applicationIds.length > 0
+            ? { _id: { $in: applicationIds } }
             : {}),
         },
       },

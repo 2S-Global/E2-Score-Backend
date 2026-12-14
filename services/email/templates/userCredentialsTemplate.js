@@ -25,7 +25,7 @@ export const userCredentialsTemplate = (name, email, password, token) =>
 </p>
 
 <p>
-  <a href="${process.env.CLIENT_BASE_URL}/api/auth/verify-email/${token}">
+  <a href="${process.env.CLIENT_FRONTEND_URL}/auth/verify-email/${token}">
     Verify Your Email Address
   </a>
 </p>

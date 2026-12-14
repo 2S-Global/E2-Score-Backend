@@ -16,7 +16,7 @@ export const candidateRegistrationTemplate = (name, email, password, token) => {
           <li><strong>Password:</strong> ${password}</li>
         </ul>
       
-       <p>Click the link  to verify your email: <a href="${process.env.BACKEND_URL}/api/auth/verify-email/${token}">Verify Email</a></p>
+       <p>Click the link  to verify your email: <a href="${process.env.CLIENT_FRONTEND_URL}/auth/verify-email/${token}">Verify Email</a></p>
       
         <p><strong>Key Features and Benefits of GEISIL:</strong></p>
         <ul>
@@ -37,7 +37,6 @@ export const candidateRegistrationTemplate = (name, email, password, token) => {
         </p>
         <ul>
           <li><strong>Email:</strong> <a href="mailto:info@geisil.com">info@geisil.com</a></li>
-          <li><strong>Phone:</strong> 9831823898</li>
         </ul>
       
         <p>Thank you for choosing Global Employability Information Services India Limited.</p>
