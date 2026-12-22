@@ -11,6 +11,8 @@ import "./config/redis.js";
 import "./workers/emailWorkers.js";
 import "./workers/reportWorker.js";
 import { ReportScheduler } from "./schedulers/reportScheduler.js";
+import { startStatsCron } from "./controllers/allHomePageController.js";
+import HomeJobRouter from "./routes/HomeJobRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,7 +21,7 @@ db();
 ReportScheduler().catch((err) => {
   console.error("Failed to initialize ReportScheduler:", err);
 });
-
+startStatsCron();
 const app = express();
 // Middleware
 app.use(
@@ -29,6 +31,7 @@ app.use(
       "http://localhost:4173",
       "https://services.geisil.com",
       "http://localhost:3000",
+      "http://localhost:3001",
       "http://127.0.0.1:3000",
       "https://javabackend.idspay.in",
     ],
@@ -218,6 +221,7 @@ app.use("/api/mental-feedback", MentalFeedBackRouter);
 
 // API for Home Pages
 app.use("/api/home", homeRouter);
+app.use("/api/home-job", HomeJobRouter);
 app.use("/api/contact", contactRoutes);
 app.use("/api/review", reviewRoutes);
 app.use("/api/check", miscRouter);

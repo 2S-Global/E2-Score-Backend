@@ -172,11 +172,47 @@ export const getAllJob_List = async (req, res) => {
     /* ===============================
        STEP 1: FETCH JOBS
     =============================== */
-    const jobs = await JobPosting.find({
+    /*     const jobs = await JobPosting.find({
       status: "completed",
       is_del: false,
       jobExpiryDate: { $gte: today },
     })
+      .populate("jobType", "name")
+      .populate("country", "name")
+      .populate("city", "city_name")
+      .populate("branch", "name")
+      .populate("experienceLevel", "name")
+      .select(
+        "_id userId jobTitle jobType jobLocationType advertiseCity advertiseCityName country city branch createdAt jobExpiryDate salary experienceLevel",
+      )
+      .sort({ createdAt: -1 })
+      .lean(); */
+
+    // Receive multiple skills from frontend
+    const jobSkills = req.query.jobSkills
+      ? (Array.isArray(req.query.jobSkills)
+          ? req.query.jobSkills
+          : req.query.jobSkills.split(",")
+        )
+          .map((skill) => skill.trim().toLowerCase())
+          .filter(Boolean)
+      : [];
+
+    // Build optimized MongoDB query
+    const jobQuery = {
+      status: "completed",
+      is_del: false,
+      jobExpiryDate: { $gte: today },
+    };
+
+    // Apply skill filter only when skills are provided
+    if (jobSkills.length > 0) {
+      jobQuery.jobSkills = {
+        $in: jobSkills,
+      };
+    }
+
+    const jobs = await JobPosting.find(jobQuery)
       .populate("jobType", "name")
       .populate("country", "name")
       .populate("city", "city_name")

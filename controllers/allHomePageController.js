@@ -1,10 +1,17 @@
+import cron from "node-cron";
 import homeBannerDetails from "../models/allHomePageModels.js";
 import ServiceDetails from "../models/ServiceDetailsModel.js";
 import HomepagecontactModel from "../models/HomePageContactModel.js";
+import HomeStats from "../models/HomeStatsModel.js";
 import jwt from "jsonwebtoken";
 import { emailQueue } from "../queues/emailQueue.js";
 import { v2 as cloudinary } from "cloudinary";
-
+const initialStats = [
+  { label: "Corporates", base: 2400000, growthRate: 80 },
+  { label: "Institutes", base: 130000, growthRate: 80 },
+  { label: "Employees", base: 26000000, growthRate: 80 },
+  { label: "Verifications", base: 40000, growthRate: 80 },
+];
 export const getAllFields = async (req, res) => {
   try {
     res.status(200).json({
@@ -488,6 +495,50 @@ export const deleteBanner = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Error deleting Banner",
+      error: error.message,
+    });
+  }
+};
+
+export const updateMonthlyStats = async () => {
+  const today = new Date();
+
+  const currentMonth = `${today.getFullYear()}-${String(
+    today.getMonth() + 1,
+  ).padStart(2, "0")}`;
+
+  const stats = await HomeStats.find();
+
+  for (const stat of stats) {
+    if (stat.lastGrowthDay !== currentMonth) {
+      stat.base = Math.round(stat.base * (1 + stat.growthRate / 100));
+      stat.lastGrowthDay = currentMonth;
+      await stat.save();
+    }
+  }
+};
+
+export const startStatsCron = () => {
+  cron.schedule("0 0 1 * *", async () => {
+    try {
+      await updateMonthlyStats();
+      console.log("Monthly stats updated");
+    } catch (error) {
+      console.error("Stats update failed:", error);
+    }
+  });
+};
+
+export const getHomeStats = async (req, res) => {
+  try {
+    const data = await HomeStats.find();
+    res.status(200).json({
+      message: "Home Stats fetched successfully",
+      data,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Error fetching Home Stats",
       error: error.message,
     });
   }

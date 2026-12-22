@@ -1,4 +1,4 @@
-import Testimonial from "../../models/TestimonialModel.js"; 
+import Testimonial from "../../models/TestimonialModel.js";
 import { v2 as cloudinary } from "cloudinary";
 /**
  * @description Create the new testimonials and add to database
@@ -6,7 +6,7 @@ import { v2 as cloudinary } from "cloudinary";
  * @success {object} 201 - Saved Testimonial SUccessfully aling with the details
  * @error {object} 500 - Error Occured in Database query failed
  */
- 
+
 export const addTestimonial = async (req, res) => {
   try {
     const {
@@ -16,64 +16,60 @@ export const addTestimonial = async (req, res) => {
       description,
       linkedin_url,
     } = req.body;
- // ✅ Validate required fields
-   if (
-       !subject ||
-      !customer_name ||
-      !customer_designation ||
-      !description ||
-      !linkedin_url
-    ) {
+    // ✅ Validate required fields
+    if (!subject || !customer_name || !customer_designation || !description) {
       return res.status(400).json({
         success: false,
         message:
-          "All fields are required:  subject, customer_name, customer_designation, description, linkedin_url",
+          "All fields are required:  subject, customer_name, customer_designation, description",
       });
     }
     let updatedImage = null;
     // ✅ If new image is uploaded → replace it
     if (req.file) {
-          if (!req.file.buffer) {
-            return res.status(400).json({
-              success: false,
-              message: "Invalid image file",
-            });
-          }
-          const uploadResult = await new Promise((resolve, reject) => {
-                const stream = cloudinary.uploader.upload_stream(
-                  { folder: "homepageitems/testimonial" },
-                  (error, result) => {
-                    if (error) {
-                      console.error("Cloudinary upload error:", error);
-                      reject(error);
-                    } else {
-                      resolve(result);
-                    }
-                  }
-                );
-                stream.end(req.file.buffer);
-          });
-          updatedImage = uploadResult.secure_url;
+      if (!req.file.buffer) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid image file",
+        });
       }
-
-
+      const uploadResult = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "homepageitems/testimonial" },
+          (error, result) => {
+            if (error) {
+              console.error("Cloudinary upload error:", error);
+              reject(error);
+            } else {
+              resolve(result);
+            }
+          },
+        );
+        stream.end(req.file.buffer);
+      });
+      updatedImage = uploadResult.secure_url;
+    }
 
     const newTestimonial = new Testimonial({
       subject,
       customer_name,
       customer_designation,
-      customer_image:updatedImage,
+      customer_image: updatedImage,
       description,
-      linkedin_url
+      linkedin_url,
     });
 
     const savedTestimonial = await newTestimonial.save();
-    res.status(201).json({ message: "Testimonial added successfully", data: savedTestimonial });
+    res.status(201).json({
+      message: "Testimonial added successfully",
+      data: savedTestimonial,
+    });
   } catch (error) {
-    res.status(500).json({ message: "Error adding Testimonial", error: error.message });
+    res
+      .status(500)
+      .json({ message: "Error adding Testimonial", error: error.message });
   }
 };
-
 
 /**
  * @description return the list of all active testimonials
@@ -97,7 +93,6 @@ export const getAllTestimonials = async (req, res) => {
   }
 };
 
-
 /**
  * @description Delete any perticular Testimonial
  * @route Post /api/testimonials/delete-testimonial
@@ -106,24 +101,26 @@ export const getAllTestimonials = async (req, res) => {
  */
 export const deleteTestimonial = async (req, res) => {
   try {
-  const { id } = req.body; 
+    const { id } = req.body;
 
     const deleted = await Testimonial.findByIdAndUpdate(
       id,
       { is_del: true },
-      { new: true }
+      { new: true },
     );
 
     if (!deleted) {
       return res.status(404).json({ message: "Testimonial not found" });
     }
 
-  res.status(200).json({
+    res.status(200).json({
       success: true,
       message: "Testimonial deleted successfully",
     });
   } catch (error) {
-    res.status(500).json({ message: "Error deleting Testimonial", error: error.message });
+    res
+      .status(500)
+      .json({ message: "Error deleting Testimonial", error: error.message });
   }
 };
 
@@ -135,7 +132,7 @@ export const deleteTestimonial = async (req, res) => {
  */
 export const updateTestimonial = async (req, res) => {
   try {
- const {
+    const {
       id,
       subject,
       customer_name,
@@ -143,19 +140,18 @@ export const updateTestimonial = async (req, res) => {
       description,
       linkedin_url,
     } = req.body;
- // ✅ Validate required fields
-   if (
-       !id ||
-       !subject ||
+    // ✅ Validate required fields
+    if (
+      !id ||
+      !subject ||
       !customer_name ||
       !customer_designation ||
-      !description ||
-      !linkedin_url
+      !description
     ) {
       return res.status(400).json({
         success: false,
         message:
-          "All fields are required:  id,subject, customer_name, customer_designation, description, linkedin_url",
+          "All fields are required:  id,subject, customer_name, customer_designation, description",
       });
     }
 
@@ -171,50 +167,49 @@ export const updateTestimonial = async (req, res) => {
     let updatedImage = existingTestimonial.customer_image;
     // ✅ If new image is uploaded → replace it
     if (req.file) {
-
-          if (!req.file.buffer) {
-            return res.status(400).json({
-              success: false,
-              message: "Invalid image file",
-            });
-          }
-          const uploadResult = await new Promise((resolve, reject) => {
-                const stream = cloudinary.uploader.upload_stream(
-                  { folder: "homepageitems/testimonial" },
-                  (error, result) => {
-                    if (error) {
-                      console.error("Cloudinary upload error:", error);
-                      reject(error);
-                    } else {
-                      resolve(result);
-                    }
-                  }
-                );
-                stream.end(req.file.buffer);
-          });
-
-        updatedImage = uploadResult.secure_url;
-        //   🔥 (Optional but recommended)
-        //   Delete old image from Cloudinary
-          const oldImage = existingTestimonial.image;
-          let oldPublicId = null;
-          if (oldImage) {
-            // Extract the public ID from the old image URL
-            const oldImageUrlParts = oldImage.split("/");
-            oldPublicId = oldImageUrlParts[oldImageUrlParts.length - 1].split(".")[0];
-          }
-          // If there was an old image, delete it from Cloudinary
-          if (oldPublicId) {
-            try{
-                  await cloudinary.uploader.destroy(`homepageitems/testimonial/${oldPublicId}`);
-            }
-            catch(err){
-              console.log("file delete failed")
-            }
-            
-          }
-
+      if (!req.file.buffer) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid image file",
+        });
       }
+      const uploadResult = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "homepageitems/testimonial" },
+          (error, result) => {
+            if (error) {
+              console.error("Cloudinary upload error:", error);
+              reject(error);
+            } else {
+              resolve(result);
+            }
+          },
+        );
+        stream.end(req.file.buffer);
+      });
+
+      updatedImage = uploadResult.secure_url;
+      //   🔥 (Optional but recommended)
+      //   Delete old image from Cloudinary
+      const oldImage = existingTestimonial.image;
+      let oldPublicId = null;
+      if (oldImage) {
+        // Extract the public ID from the old image URL
+        const oldImageUrlParts = oldImage.split("/");
+        oldPublicId =
+          oldImageUrlParts[oldImageUrlParts.length - 1].split(".")[0];
+      }
+      // If there was an old image, delete it from Cloudinary
+      if (oldPublicId) {
+        try {
+          await cloudinary.uploader.destroy(
+            `homepageitems/testimonial/${oldPublicId}`,
+          );
+        } catch (err) {
+          console.log("file delete failed");
+        }
+      }
+    }
 
     // ✅ Update the Testimonial with the new data (replace verifications)
     const updated = await Testimonial.findByIdAndUpdate(
@@ -223,11 +218,11 @@ export const updateTestimonial = async (req, res) => {
         subject,
         customer_name,
         customer_designation,
-        customer_image:updatedImage,
+        customer_image: updatedImage,
         description,
-        linkedin_url
+        linkedin_url,
       },
-      { new: true }
+      { new: true },
     );
 
     res.status(200).json({
@@ -243,8 +238,3 @@ export const updateTestimonial = async (req, res) => {
     });
   }
 };
-
-
-
-
-
