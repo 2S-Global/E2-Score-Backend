@@ -2144,10 +2144,28 @@ export const jobSourcing = async (req, res) => {
       },
     ]);
 
-    // Total applications
+    /*     // Total applications
     const total = result.reduce((sum, item) => sum + item.count, 0);
 
     // Calculate percentage
+    result.forEach((item) => {
+      if (item._id && data[item._id] !== undefined) {
+        data[item._id] = {
+          count: item.count,
+          percentage: total
+            ? Number(((item.count / total) * 100).toFixed(2))
+            : 0,
+        };
+      }
+    }); */
+
+    const total = result.reduce((sum, item) => {
+      if (item._id && data[item._id] !== undefined) {
+        return sum + item.count;
+      }
+      return sum;
+    }, 0);
+
     result.forEach((item) => {
       if (item._id && data[item._id] !== undefined) {
         data[item._id] = {
