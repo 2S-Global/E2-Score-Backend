@@ -212,6 +212,14 @@ export const getAllJob_List = async (req, res) => {
       };
     }
 
+    const jobTitle =
+      typeof req.query.jobTitle === "string" ? req.query.jobTitle.trim() : "";
+
+    if (jobTitle) {
+      const escapedJobTitle = jobTitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      jobQuery.jobTitle = { $regex: escapedJobTitle, $options: "i" };
+    }
+
     const jobs = await JobPosting.find(jobQuery)
       .populate("jobType", "name")
       .populate("country", "name")
